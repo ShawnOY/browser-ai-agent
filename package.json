@@ -12,6 +12,7 @@
     "vite": "^8.0.9"
   },
   "dependencies": {
-    "@huggingface/transformers": "^4.1.0"
+    "@huggingface/transformers": "^4.1.0",
+    "marked": "^18.0.2"
   }
 }

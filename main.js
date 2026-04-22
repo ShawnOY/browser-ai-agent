@@ -1,4 +1,5 @@
 import './style.css'
+import { marked } from 'marked'
 
 // DOM Elements
 const chatContainer = document.getElementById('chat-container');
@@ -118,7 +119,7 @@ async function init() {
                 break;
             case 'stream':
                 if (aiMsgContent) {
-                    aiMsgContent.textContent = data;
+                    aiMsgContent.innerHTML = marked.parse(data);
                     chatContainer.scrollTop = chatContainer.scrollHeight;
                 }
                 break;
@@ -164,7 +165,11 @@ function addMessage(role, text, imageSrc = null) {
     msgDiv.className = `message ${role}`;
     let contentHtml = '';
     if (imageSrc) contentHtml += `<img src="${imageSrc}" class="message-image" />`;
-    contentHtml += `<div class="message-content">${text || '...'}</div>`;
+    
+    // Render markdown for both AI and User messages
+    const renderedContent = text ? marked.parse(text) : (role === 'ai' ? '...' : '');
+    contentHtml += `<div class="message-content">${renderedContent}</div>`;
+    
     msgDiv.innerHTML = contentHtml;
     chatContainer.appendChild(msgDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
