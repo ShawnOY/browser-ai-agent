@@ -71,14 +71,24 @@ async function handleGenerate({ text, imageSrc }) {
         };
         chatHistory.push(userMessage);
 
-        const prompt = processor.apply_chat_template(chatHistory, {
+        let prompt = processor.apply_chat_template(chatHistory, {
             add_generation_prompt: true,
             tokenize: false,
         });
 
+        // Gemma-4 PLE requires a specific image token. 
+        // If the chat template didn't add it, we prepend it to the latest user message context.
+        if (imageSrc && !prompt.includes('<|image|>') && !prompt.includes('<image>')) {
+            // Default to <|image|> for Gemma-4
+            prompt = prompt.replace('<|turn>user\n', '<|turn>user\n<|image|>\n');
+        }
+
+        console.log('Final Prompt:', prompt);
+
         let inputs;
         if (imageSrc) {
             const image = await RawImage.fromURL(imageSrc);
+            // Use the multimodal-capable processor call
             inputs = await processor(prompt, image);
         } else {
             inputs = await processor(prompt);
