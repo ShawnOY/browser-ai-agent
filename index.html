@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Browser AI Agent</title>
+    <meta name="description" content="Local Multimodal AI Chat powered by Browser AI Agent and Transformers.js" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <div class="chat-wrapper">
+        <header>
+          <div class="header-content">
+            <h1>Browser <span>AI</span> Agent</h1>
+            <div class="status-badge" id="status-badge">
+              <span class="status-dot" id="status-dot"></span>
+              <span id="status-text">Ready to initialize</span>
+            </div>
+          </div>
+          <div class="progress-container" id="progress-container" style="display: none;">
+            <div class="progress-bar" id="progress-bar"></div>
+            <span class="progress-label" id="progress-label">0%</span>
+          </div>
+        </header>
+
+        <div class="chat-container" id="chat-container">
+          <div class="message ai">
+            <div class="message-content">
+              Hello! I'm your Browser AI Agent. I can understand text and images. How can I help you today?
+            </div>
+          </div>
+        </div>
+
+        <div class="input-area">
+          <div class="preview-container" id="preview-container" style="display: none;">
+            <img id="image-preview" src="" alt="Preview" />
+            <button id="remove-image">×</button>
+          </div>
+          <div class="input-wrapper">
+            <label for="image-upload" class="upload-btn">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </label>
+            <input type="file" id="image-upload" accept="image/*" style="display: none;" />
+            <textarea id="user-input" placeholder="Type a message..." rows="1"></textarea>
+            <button id="send-btn" disabled>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
