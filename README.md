@@ -65,4 +65,5 @@ npm run build
 This will bundle and minify your code into the `dist/` directory, ready to be hosted on any static file server.
 
 ## License
-This project is private and intended for local AI agent experimentation.
+
+This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.

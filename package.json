@@ -16,5 +16,6 @@
   "dependencies": {
     "@huggingface/transformers": "^4.1.0",
     "marked": "^18.0.2"
-  }
+  },
+  "license": "MIT"
 }
