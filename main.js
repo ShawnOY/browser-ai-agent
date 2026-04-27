@@ -1,33 +1,133 @@
 import './style.css'
 import { marked } from 'marked'
 
-// DOM Elements
+/**
+ * Main application script for the Browser AI Agent.
+ * Handles DOM interactions, file uploads, WebGPU capability checks, 
+ * and communication with the Web Worker that runs the AI model.
+ * @module MainAgent
+ */
+
+/**
+ * Reference to the chat container element.
+ * @type {HTMLElement}
+ */
 const chatContainer = document.getElementById('chat-container');
+
+/**
+ * Reference to the user input textarea.
+ * @type {HTMLTextAreaElement}
+ */
 const userInput = document.getElementById('user-input');
+
+/**
+ * Reference to the send button.
+ * @type {HTMLButtonElement}
+ */
 const sendBtn = document.getElementById('send-btn');
+
+/**
+ * Reference to the hidden image upload input.
+ * @type {HTMLInputElement}
+ */
 const imageUpload = document.getElementById('image-upload');
+
+/**
+ * Reference to the image preview element.
+ * @type {HTMLImageElement}
+ */
 const imagePreview = document.getElementById('image-preview');
+
+/**
+ * Reference to the preview container.
+ * @type {HTMLElement}
+ */
 const previewContainer = document.getElementById('preview-container');
+
+/**
+ * Reference to the remove image button.
+ * @type {HTMLButtonElement}
+ */
 const removeImageBtn = document.getElementById('remove-image');
+
+/**
+ * Reference to the status text indicator.
+ * @type {HTMLElement}
+ */
 const statusText = document.getElementById('status-text');
+
+/**
+ * Reference to the status dot indicator.
+ * @type {HTMLElement}
+ */
 const statusDot = document.getElementById('status-dot');
+
+/**
+ * Reference to the progress bar element.
+ * @type {HTMLElement}
+ */
 const progressBar = document.getElementById('progress-bar');
+
+/**
+ * Reference to the progress label element.
+ * @type {HTMLElement}
+ */
 const progressLabel = document.getElementById('progress-label');
+
+/**
+ * Reference to the progress container.
+ * @type {HTMLElement}
+ */
 const progressContainer = document.getElementById('progress-container');
 
-// Worker & State
+/**
+ * The Web Worker instance handling the AI model processing.
+ * @type {Worker}
+ */
 let worker;
+
+/**
+ * The currently uploaded and selected image in Data URL format.
+ * @type {string|null}
+ */
 let currentImage = null;
+
+/**
+ * Reference to the DOM element representing the current AI response message.
+ * @type {HTMLElement|null}
+ */
 let aiMsgContent = null;
+
+/**
+ * Flag indicating if WebGPU is available in the current environment.
+ * @type {boolean}
+ */
 let isWebGPUAvailable = false;
 
-// Progress Tracking
+/**
+ * Map tracking the download progress of model files.
+ * @type {Map<string, {loaded: number, total: number}>}
+ */
 const fileProgress = new Map();
+
+/**
+ * The last recorded overall progress percentage.
+ * @type {number}
+ */
 let lastProgress = 0;
+
+/**
+ * Estimated total bytes for the AI model to calculate overall progress.
+ * @constant {number}
+ */
 const ESTIMATED_TOTAL_BYTES = 2.5 * 1024 * 1024 * 1024;
 
 /**
- * Check WebGPU Support
+ * Checks if the browser supports WebGPU and can request an adapter.
+ * 
+ * @async
+ * @function checkWebGPU
+ * @returns {Promise<boolean>} True if WebGPU is supported and available, false otherwise.
  */
 async function checkWebGPU() {
     if (!navigator.gpu) return false;
@@ -40,7 +140,15 @@ async function checkWebGPU() {
 }
 
 /**
- * Update UI Progress
+ * Updates the user interface with the current progress of model loading/downloading.
+ * 
+ * @function updateUIProgress
+ * @param {Object} data - The progress data object.
+ * @param {string} data.file - The filename being processed.
+ * @param {string} data.status - The status of the file ('init', 'progress', 'done', 'cached', 'downloading').
+ * @param {number} [data.loaded] - The number of bytes loaded so far.
+ * @param {number} [data.total] - The total number of bytes for the file.
+ * @param {number} [data.progress] - The progress percentage for the current file.
  */
 function updateUIProgress(data) {
     if (!data.file) return;
@@ -88,7 +196,11 @@ function updateUIProgress(data) {
 }
 
 /**
- * Initialize Worker
+ * Initializes the application by checking WebGPU availability, 
+ * starting the Web Worker, and setting up message handlers.
+ * 
+ * @async
+ * @function init
  */
 async function init() {
     isWebGPUAvailable = await checkWebGPU();
@@ -136,6 +248,11 @@ async function init() {
     worker.postMessage({ type: 'load', data: { isWebGPUAvailable } });
 }
 
+/**
+ * Handles the state transition when the AI model is fully loaded and ready to accept inputs.
+ * 
+ * @function handleReady
+ */
 function handleReady() {
     progressBar.style.width = '100%';
     progressLabel.textContent = '100%';
@@ -149,6 +266,12 @@ function handleReady() {
     }, 1000);
 }
 
+/**
+ * Handles errors reported by the AI worker and updates the UI accordingly.
+ * 
+ * @function handleError
+ * @param {string} error - The error message.
+ */
 function handleError(error) {
     console.error('AI Error:', error);
     statusText.textContent = 'Error occurred';
@@ -158,7 +281,13 @@ function handleError(error) {
 }
 
 /**
- * UI Message Helpers
+ * Adds a new message bubble to the chat container.
+ * 
+ * @function addMessage
+ * @param {string} role - The role of the sender ('user' or 'ai').
+ * @param {string} text - The text content of the message.
+ * @param {string|null} [imageSrc=null] - An optional image source URL to include in the message.
+ * @returns {HTMLElement} The created DOM element containing the message content.
  */
 function addMessage(role, text, imageSrc = null) {
     const msgDiv = document.createElement('div');
@@ -177,7 +306,8 @@ function addMessage(role, text, imageSrc = null) {
 }
 
 /**
- * Event Listeners
+ * Event listener for when an image is selected by the user.
+ * Reads the image file and displays a preview.
  */
 imageUpload.addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -191,6 +321,9 @@ imageUpload.addEventListener('change', (e) => {
     reader.readAsDataURL(file);
 });
 
+/**
+ * Event listener for removing the currently selected image.
+ */
 removeImageBtn.addEventListener('click', () => {
     currentImage = null;
     imagePreview.src = '';
@@ -198,11 +331,21 @@ removeImageBtn.addEventListener('click', () => {
     imageUpload.value = '';
 });
 
+/**
+ * Event listener for dynamic textarea resizing.
+ */
 userInput.addEventListener('input', () => {
     userInput.style.height = 'auto';
     userInput.style.height = userInput.scrollHeight + 'px';
 });
 
+/**
+ * Handles sending a message to the AI Worker.
+ * Prepares the UI, locks the send button, and sends the payload.
+ * 
+ * @async
+ * @function handleSend
+ */
 async function handleSend() {
     const text = userInput.value.trim();
     if (!text && !currentImage) return;
@@ -224,7 +367,14 @@ async function handleSend() {
     });
 }
 
+/**
+ * Event listener for the send button click.
+ */
 sendBtn.addEventListener('click', handleSend);
+
+/**
+ * Event listener to allow sending messages by pressing the Enter key.
+ */
 userInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
@@ -232,5 +382,5 @@ userInput.addEventListener('keypress', (e) => {
     }
 });
 
-// Start
+// Start application initialization
 init();

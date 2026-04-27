@@ -6,15 +6,44 @@ import {
 } from '@huggingface/transformers';
 
 /**
- * Worker state
+ * The Web Worker script that manages the initialization and execution of the Hugging Face Transformers.js AI model.
+ * It loads the onnx-community/gemma-4-E4B-it-ONNX model and processes incoming generation requests.
+ * @module AIWorker
+ */
+
+/**
+ * The processor instance for handling text and image tokenization.
+ * @type {any}
  */
 let processor;
+
+/**
+ * The loaded AI model instance.
+ * @type {any}
+ */
 let model;
+
+/**
+ * Array storing the conversational history for context-aware generation.
+ * @type {Array<Object>}
+ */
 let chatHistory = [];
+
+/**
+ * The Hugging Face model ID used for generation.
+ * @constant {string}
+ */
 const MODEL_ID = "onnx-community/gemma-4-E4B-it-ONNX";
 
 /**
- * Handle messages from main thread
+ * Global message handler for the Web Worker.
+ * Receives messages from the main thread and routes them to appropriate handler functions.
+ * 
+ * @listens message
+ * @param {MessageEvent} e - The message event.
+ * @param {Object} e.data - The data payload sent from the main thread.
+ * @param {string} e.data.type - The type of action to perform ('load', 'generate', 'clear').
+ * @param {Object} [e.data.data] - Additional data needed for the action.
  */
 self.onmessage = async (e) => {
     const { type, data } = e.data;
@@ -33,7 +62,12 @@ self.onmessage = async (e) => {
 };
 
 /**
- * Load model and processor
+ * Initializes and loads the AI model and processor from the Hugging Face hub.
+ * Configures the model to use WebGPU (if available) with appropriate data types.
+ * 
+ * @async
+ * @function loadModel
+ * @param {boolean} isWebGPUAvailable - Indicates whether WebGPU is supported by the client.
  */
 async function loadModel(isWebGPUAvailable) {
     try {
@@ -58,7 +92,13 @@ async function loadModel(isWebGPUAvailable) {
 }
 
 /**
- * Handle generation request
+ * Handles generating a response based on user input text and an optional image.
+ * 
+ * @async
+ * @function handleGenerate
+ * @param {Object} request - The generation request payload.
+ * @param {string} request.text - The textual prompt entered by the user.
+ * @param {string|null} request.imageSrc - Optional base64 Data URL of an uploaded image.
  */
 async function handleGenerate({ text, imageSrc }) {
     try {

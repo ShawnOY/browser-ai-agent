@@ -1,15 +1,23 @@
+/* ==========================================================================
+   CSS Variables (Theme Tokens)
+   Defines the color palette, typography scaling, and standard styling properties
+   for the application. Modifying these alters the global theme.
+   ========================================================================== */
 :root {
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
-  --bg-dark: #0f172a;
-  --card-bg: rgba(30, 41, 59, 0.7);
-  --border: rgba(255, 255, 255, 0.1);
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --glass: rgba(255, 255, 255, 0.03);
-  --glass-blur: blur(16px);
+  --primary: #6366f1;           /* Main brand color (Indigo) */
+  --primary-hover: #4f46e5;     /* Darker shade for hover states */
+  --bg-dark: #0f172a;           /* Deep dark background (Slate) */
+  --card-bg: rgba(30, 41, 59, 0.7); /* Semi-transparent container background */
+  --border: rgba(255, 255, 255, 0.1); /* Subtle white border for dark mode elements */
+  --text-main: #f8fafc;         /* Bright white for primary text */
+  --text-muted: #94a3b8;        /* Soft gray for secondary text */
+  --glass: rgba(255, 255, 255, 0.03); /* Extremely subtle white fill for glassmorphism */
+  --glass-blur: blur(16px);     /* Standard blur amount for backdrop-filters */
 }
 
+/* ==========================================================================
+   Global Resets
+   ========================================================================== */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -24,9 +32,12 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  overflow: hidden;
+  overflow: hidden; /* Prevents body scrolling, chat handles its own scroll */
 }
 
+/* ==========================================================================
+   Main Application Layout
+   ========================================================================== */
 #app {
   width: 100%;
   height: 100%;
@@ -36,12 +47,13 @@ body {
   padding: 20px;
 }
 
+/* Main chat window container incorporating glassmorphism effects */
 .chat-wrapper {
   width: 100%;
   max-width: 900px;
   height: 90vh;
   background: var(--card-bg);
-  backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur); /* Glassmorphism blur effect */
   border: 1px solid var(--border);
   border-radius: 24px;
   display: flex;
@@ -50,6 +62,9 @@ body {
   position: relative;
 }
 
+/* ==========================================================================
+   Header Styles
+   ========================================================================== */
 header {
   padding: 24px 32px;
   border-bottom: 1px solid var(--border);
@@ -71,6 +86,7 @@ header h1 span {
   color: var(--primary);
 }
 
+/* AI Status Indicator Badge */
 .status-badge {
   display: flex;
   align-items: center;
@@ -83,6 +99,7 @@ header h1 span {
   border: 1px solid var(--border);
 }
 
+/* Dot indicator for connection/readiness status */
 .status-dot {
   width: 8px;
   height: 8px;
@@ -90,11 +107,13 @@ header h1 span {
   border-radius: 50%;
 }
 
+/* Active state for the status dot (Green) */
 .status-dot.active {
   background: #10b981;
   box-shadow: 0 0 12px #10b981;
 }
 
+/* Progress bar container for model downloads */
 .progress-container {
   margin-top: 16px;
   height: 4px;
@@ -103,6 +122,7 @@ header h1 span {
   position: relative;
 }
 
+/* Animated fill for the progress bar */
 .progress-bar {
   height: 100%;
   background: var(--primary);
@@ -111,6 +131,7 @@ header h1 span {
   border-radius: 2px;
 }
 
+/* Label showing percentage downloaded */
 .progress-label {
   position: absolute;
   right: 0;
@@ -119,17 +140,21 @@ header h1 span {
   color: var(--text-muted);
 }
 
+/* ==========================================================================
+   Chat Message Area
+   ========================================================================== */
 .chat-container {
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto; /* Allow scrolling for long conversations */
   padding: 32px;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  scrollbar-width: thin;
+  scrollbar-width: thin; /* Firefox scrollbar styling */
   scrollbar-color: var(--border) transparent;
 }
 
+/* Custom Scrollbar for Webkit Browsers */
 .chat-container::-webkit-scrollbar {
   width: 6px;
 }
@@ -139,27 +164,31 @@ header h1 span {
   border-radius: 10px;
 }
 
+/* Individual Chat Message Container */
 .message {
   max-width: 80%;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: fadeIn 0.3s ease-out forwards;
+  animation: fadeIn 0.3s ease-out forwards; /* Fade in animation when appearing */
 }
 
+/* Keyframe for fading in new messages from the bottom */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Alignment rules for User vs AI messages */
 .message.user {
-  align-self: flex-end;
+  align-self: flex-end; /* User on the right */
 }
 
 .message.ai {
-  align-self: flex-start;
+  align-self: flex-start; /* AI on the left */
 }
 
+/* The actual text bubble for messages */
 .message-content {
   padding: 14px 20px;
   border-radius: 18px;
@@ -167,18 +196,21 @@ header h1 span {
   line-height: 1.6;
 }
 
+/* Distinctive styling for user bubbles */
 .user .message-content {
   background: var(--primary);
   color: white;
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: 4px; /* Sharp corner pointing right */
 }
 
+/* Distinctive styling for AI bubbles */
 .ai .message-content {
   background: var(--glass);
   border: 1px solid var(--border);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 4px; /* Sharp corner pointing left */
 }
 
+/* Image styling within messages */
 .message-image {
   max-width: 300px;
   border-radius: 12px;
@@ -186,6 +218,9 @@ header h1 span {
   margin-bottom: 4px;
 }
 
+/* ==========================================================================
+   Input Area (Bottom of the chat)
+   ========================================================================== */
 .input-area {
   padding: 24px 32px;
   border-top: 1px solid var(--border);
@@ -194,6 +229,7 @@ header h1 span {
   border-bottom-right-radius: 24px;
 }
 
+/* Container for image thumbnails waiting to be sent */
 .preview-container {
   position: relative;
   width: fit-content;
@@ -210,6 +246,7 @@ header h1 span {
   display: block;
 }
 
+/* Button to discard the uploaded image thumbnail */
 #remove-image {
   position: absolute;
   top: -8px;
@@ -227,6 +264,7 @@ header h1 span {
   font-size: 14px;
 }
 
+/* Text input and action buttons wrapper */
 .input-wrapper {
   display: flex;
   align-items: center;
@@ -239,9 +277,10 @@ header h1 span {
 }
 
 .input-wrapper:focus-within {
-  border-color: var(--primary);
+  border-color: var(--primary); /* Highlight input area when focused */
 }
 
+/* Expanding textarea for user input */
 textarea {
   flex: 1;
   background: transparent;
@@ -254,6 +293,7 @@ textarea {
   max-height: 150px;
 }
 
+/* Reusable styles for action buttons (upload & send) */
 .upload-btn, #send-btn {
   background: transparent;
   border: none;
@@ -269,6 +309,7 @@ textarea {
   color: var(--primary);
 }
 
+/* Disabled state styling for the send button */
 #send-btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
@@ -278,7 +319,10 @@ textarea {
   transform: scale(0.9);
 }
 
-/* Markdown Styling */
+/* ==========================================================================
+   Markdown Parsing Styles
+   Styles applied to elements dynamically generated by marked.js
+   ========================================================================== */
 .message-content h1, 
 .message-content h2, 
 .message-content h3 {
@@ -310,6 +354,7 @@ textarea {
   margin-bottom: 0.25rem;
 }
 
+/* Inline Code Snippets */
 .message-content code {
   background: rgba(255, 255, 255, 0.1);
   padding: 0.2rem 0.4rem;
@@ -318,6 +363,7 @@ textarea {
   font-size: 0.9em;
 }
 
+/* Code Blocks */
 .message-content pre {
   background: rgba(0, 0, 0, 0.3);
   padding: 1rem;
@@ -327,6 +373,7 @@ textarea {
   border: 1px solid var(--border);
 }
 
+/* Reset inline code styles when inside a pre block */
 .message-content pre code {
   background: transparent;
   padding: 0;
@@ -334,6 +381,7 @@ textarea {
   display: block;
 }
 
+/* Blockquotes */
 .message-content blockquote {
   border-left: 4px solid var(--primary);
   padding-left: 1rem;
@@ -342,6 +390,7 @@ textarea {
   margin-bottom: 0.75rem;
 }
 
+/* Links */
 .message-content a {
   color: var(--primary);
   text-decoration: none;
@@ -351,6 +400,7 @@ textarea {
   text-decoration: underline;
 }
 
+/* Tables Generated from Markdown */
 .message-content table {
   width: 100%;
   border-collapse: collapse;
@@ -370,6 +420,7 @@ textarea {
   font-weight: 600;
 }
 
+/* Horizontal Rules */
 .message-content hr {
   border: none;
   border-top: 1px solid var(--border);
