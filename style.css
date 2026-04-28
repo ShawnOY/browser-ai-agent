@@ -166,11 +166,10 @@ header h1 span {
 
 /* Individual Chat Message Container */
 .message {
-  max-width: 80%;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: fadeIn 0.3s ease-out forwards; /* Fade in animation when appearing */
+  animation: fadeIn 0.3s ease-out forwards;
 }
 
 /* Keyframe for fading in new messages from the bottom */
@@ -181,11 +180,14 @@ header h1 span {
 
 /* Alignment rules for User vs AI messages */
 .message.user {
-  align-self: flex-end; /* User on the right */
+  align-self: flex-end;
+  width: fit-content;   /* User bubble hugs its text */
+  max-width: 80%;
 }
 
 .message.ai {
-  align-self: flex-start; /* AI on the left */
+  align-self: flex-start;
+  width: 80%;           /* AI bubble always fills the allocated column width */
 }
 
 /* The actual text bubble for messages */
@@ -217,6 +219,121 @@ header h1 span {
   border: 1px solid var(--border);
   margin-bottom: 4px;
 }
+
+/* ==========================================================================
+   Gemma 4 Thinking / Reasoning Block
+   ========================================================================== */
+
+/* Collapsible thinking block container */
+.thinking-block {
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  max-width: 100%;
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Summary / header row */
+.thinking-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  user-select: none;
+  list-style: none; /* hide native triangle */
+  outline: none;
+}
+
+.thinking-summary::-webkit-details-marker {
+  display: none;
+}
+
+.thinking-summary::after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 0.9rem;
+  transition: transform 0.25s ease;
+  color: rgba(99, 102, 241, 0.7);
+}
+
+.thinking-block[open] .thinking-summary::after {
+  transform: rotate(-180deg);
+}
+
+/* Thinking icon pulse animation while model is reasoning */
+.thinking-icon {
+  flex-shrink: 0;
+  animation: thinkPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes thinkPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Stop pulsing once complete */
+.thinking-block[data-done='true'] .thinking-icon {
+  animation: none;
+  opacity: 0.7;
+}
+
+/* Scrollable content area */
+.thinking-content {
+  padding: 10px 14px 14px;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: rgba(148, 163, 184, 0.9);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.3) transparent;
+  border-top: 1px solid rgba(99, 102, 241, 0.15);
+}
+
+.thinking-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.thinking-content::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.3);
+  border-radius: 4px;
+}
+
+/* Typing dots indicator — shown inside the summary while streaming */
+.thinking-summary .thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: 4px;
+}
+
+.thinking-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
 
 /* ==========================================================================
    Input Area (Bottom of the chat)

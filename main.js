@@ -99,6 +99,12 @@ let currentImage = null;
 let aiMsgContent = null;
 
 /**
+ * Reference to the DOM element representing the current AI thinking/reasoning block.
+ * @type {HTMLElement|null}
+ */
+let aiThinkingContent = null;
+
+/**
  * Flag indicating if WebGPU is available in the current environment.
  * @type {boolean}
  */
@@ -235,8 +241,33 @@ async function init() {
                     chatContainer.scrollTop = chatContainer.scrollHeight;
                 }
                 break;
+            case 'thinking':
+                if (aiThinkingContent) {
+                    // Auto-open only on the very first token (content was empty)
+                    const thinkingBlock = aiThinkingContent.closest('.thinking-block');
+                    if (thinkingBlock && !thinkingBlock.open && aiThinkingContent.textContent === '') {
+                        thinkingBlock.open = true;
+                    }
+                    aiThinkingContent.textContent = data;
+                    // Scroll the thinking panel itself to the bottom
+                    aiThinkingContent.scrollTop = aiThinkingContent.scrollHeight;
+                    // Also scroll the main chat container
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                }
+                break;
             case 'complete':
                 sendBtn.disabled = false;
+                // Mark thinking block as done (stops pulse animation)
+                if (aiThinkingContent) {
+                    const block = aiThinkingContent.closest('.thinking-block');
+                    if (block) {
+                        block.setAttribute('data-done', 'true');
+                        const label = block.querySelector('.thinking-summary span');
+                        if (label) label.textContent = 'Reasoning complete';
+                    }
+                }
+                aiMsgContent = null;
+                aiThinkingContent = null;
                 break;
             case 'error':
                 handleError(data);
@@ -294,15 +325,32 @@ function addMessage(role, text, imageSrc = null) {
     msgDiv.className = `message ${role}`;
     let contentHtml = '';
     if (imageSrc) contentHtml += `<img src="${imageSrc}" class="message-image" />`;
-    
+
+    // For AI messages, add a collapsible thinking block container
+    if (role === 'ai') {
+        contentHtml += `
+          <details class="thinking-block" id="thinking-block-${Date.now()}">
+            <summary class="thinking-summary">
+              <svg class="thinking-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>Thinking...</span>
+            </summary>
+            <div class="thinking-content"></div>
+          </details>
+        `;
+    }
+
     // Render markdown for both AI and User messages
     const renderedContent = text ? marked.parse(text) : (role === 'ai' ? '...' : '');
     contentHtml += `<div class="message-content">${renderedContent}</div>`;
-    
+
     msgDiv.innerHTML = contentHtml;
     chatContainer.appendChild(msgDiv);
     chatContainer.scrollTop = chatContainer.scrollHeight;
-    return msgDiv.querySelector('.message-content');
+
+    // Return both thinking and answer content refs
+    const thinkingEl = msgDiv.querySelector('.thinking-content') || null;
+    const answerEl = msgDiv.querySelector('.message-content');
+    return { answerEl, thinkingEl, msgDiv };
 }
 
 /**
@@ -352,7 +400,9 @@ async function handleSend() {
 
     const savedImage = currentImage;
     addMessage('user', text, savedImage);
-    aiMsgContent = addMessage('ai', '');
+    const aiRefs = addMessage('ai', '');
+    aiMsgContent = aiRefs.answerEl;
+    aiThinkingContent = aiRefs.thinkingEl;
     
     userInput.value = '';
     userInput.style.height = 'auto';

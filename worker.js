@@ -38,7 +38,7 @@ const MODEL_ID = "onnx-community/gemma-4-E4B-it-ONNX";
 /**
  * Global message handler for the Web Worker.
  * Receives messages from the main thread and routes them to appropriate handler functions.
- * 
+ *
  * @listens message
  * @param {MessageEvent} e - The message event.
  * @param {Object} e.data - The data payload sent from the main thread.
@@ -64,7 +64,7 @@ self.onmessage = async (e) => {
 /**
  * Initializes and loads the AI model and processor from the Hugging Face hub.
  * Configures the model to use WebGPU (if available) with appropriate data types.
- * 
+ *
  * @async
  * @function loadModel
  * @param {boolean} isWebGPUAvailable - Indicates whether WebGPU is supported by the client.
@@ -93,7 +93,7 @@ async function loadModel(isWebGPUAvailable) {
 
 /**
  * Handles generating a response based on user input text and an optional image.
- * 
+ *
  * @async
  * @function handleGenerate
  * @param {Object} request - The generation request payload.
@@ -114,32 +114,117 @@ async function handleGenerate({ text, imageSrc }) {
         let prompt = processor.apply_chat_template(chatHistory, {
             add_generation_prompt: true,
             tokenize: false,
+            enable_thinking: true,
         });
 
-        // Gemma-4 PLE requires a specific image token. 
+        // Gemma-4 PLE requires a specific image token.
         // If the chat template didn't add it, we prepend it to the latest user message context.
         if (imageSrc && !prompt.includes('<|image|>') && !prompt.includes('<image>')) {
-            // Default to <|image|> for Gemma-4
             prompt = prompt.replace('<|turn>user\n', '<|turn>user\n<|image|>\n');
         }
 
         console.log('Final Prompt:', prompt);
 
         let inputs;
+
+        /**
+         * Strips residual Gemma 4 turn-delimiter tokens from the answer text.
+         * These leak through because skip_special_tokens is false (needed for
+         * thinking-block detection). Known tokens: <turn|>, <|turn>.
+         * @param {string} text
+         * @returns {string}
+         */
+        function cleanAnswer(text) {
+            return text
+                .replace(/<turn\|>/g, '')
+                .replace(/<\|turn>/g, '')
+                .trimStart();
+        }
+
         if (imageSrc) {
             const image = await RawImage.fromURL(imageSrc);
-            // Use the multimodal-capable processor call
             inputs = await processor(prompt, image);
         } else {
             inputs = await processor(prompt);
         }
 
-        let fullAiResponse = '';
+        // ── Gemma 4 thinking token delimiters ──────────────────────────────
+        // Model output format when thinking is enabled:
+        //   <|channel>thought\n[reasoning]<channel|>[final answer]
+        const THINK_START = '<|channel>thought\n';
+        const THINK_END = '<channel|>';
+
+        let fullRawResponse = '';
+        let thinkingText = '';
+        let answerText = '';
+        let inThinking = false;    // currently inside the <|channel>thought…<channel|> block
+        let thinkingDone = false;  // the block has fully closed; answer streaming may begin
+
         const streamer = new TextStreamer(processor.tokenizer, {
             skip_prompt: true,
+            skip_special_tokens: false,
             callback_function: (token) => {
-                fullAiResponse += token;
-                self.postMessage({ type: 'stream', data: fullAiResponse });
+                fullRawResponse += token;
+
+                // ── Phase 1: buffering — do NOT emit stream until we know thinking is done ──
+                if (!inThinking && !thinkingDone) {
+                    if (fullRawResponse.includes(THINK_START)) {
+                        // Thinking block has started
+                        inThinking = true;
+                        const startIdx = fullRawResponse.indexOf(THINK_START) + THINK_START.length;
+                        const rest = fullRawResponse.slice(startIdx);
+                        const endIdx = rest.indexOf(THINK_END);
+                        if (endIdx !== -1) {
+                            // Rare: both open and close arrived in the same flush
+                            thinkingText = rest.slice(0, endIdx);
+                            answerText = cleanAnswer(rest.slice(endIdx + THINK_END.length));
+                            inThinking = false;
+                            thinkingDone = true;
+                            self.postMessage({ type: 'thinking', data: thinkingText });
+                            if (answerText) self.postMessage({ type: 'stream', data: answerText });
+                        } else {
+                            thinkingText = rest;
+                            self.postMessage({ type: 'thinking', data: thinkingText });
+                        }
+                    } else if (fullRawResponse.length > THINK_START.length + 5) {
+                        // Safe window passed with no THINK_START — model skipped thinking.
+                        // Flush everything accumulated so far as the answer.
+                        thinkingDone = true;
+                        answerText = cleanAnswer(fullRawResponse);
+                        self.postMessage({ type: 'stream', data: answerText });
+                    }
+                    // else: still within safe window, keep buffering silently.
+                    return;
+                }
+
+                // ── Phase 2: inside thinking block ────────────────────────────────────────
+                if (inThinking) {
+                    const startIdx = fullRawResponse.indexOf(THINK_START) + THINK_START.length;
+                    const endIdx = fullRawResponse.indexOf(THINK_END);
+                    if (endIdx !== -1) {
+                        // Thinking block just closed
+                        thinkingText = fullRawResponse.slice(startIdx, endIdx);
+                        answerText = cleanAnswer(fullRawResponse.slice(endIdx + THINK_END.length));
+                        inThinking = false;
+                        thinkingDone = true;
+                        self.postMessage({ type: 'thinking', data: thinkingText });
+                        if (answerText) self.postMessage({ type: 'stream', data: answerText });
+                    } else {
+                        // Still reasoning — keep updating the thinking panel
+                        thinkingText = fullRawResponse.slice(startIdx);
+                        self.postMessage({ type: 'thinking', data: thinkingText });
+                    }
+                    return;
+                }
+
+                // ── Phase 3: thinkingDone — stream answer tokens normally ─────────────────
+                const endIdx = fullRawResponse.indexOf(THINK_END);
+                if (endIdx !== -1) {
+                    answerText = cleanAnswer(fullRawResponse.slice(endIdx + THINK_END.length));
+                } else {
+                    answerText = cleanAnswer(fullRawResponse);
+                }
+                self.postMessage({ type: 'stream', data: answerText });
             }
         });
 
@@ -149,10 +234,12 @@ async function handleGenerate({ text, imageSrc }) {
             streamer,
         });
 
-        // Add to history
+        // For multi-turn history: only store the final answer (no thinking block),
+        // as required by Gemma 4 multi-turn conversation guidelines.
+        const historyText = answerText.trim() || fullRawResponse.trim();
         chatHistory.push({
             role: 'assistant',
-            content: [{ type: 'text', text: fullAiResponse }]
+            content: [{ type: 'text', text: historyText }]
         });
 
         self.postMessage({ type: 'complete' });
